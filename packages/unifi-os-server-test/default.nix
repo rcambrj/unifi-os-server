@@ -8,7 +8,7 @@ pkgs.testers.runNixOSTest {
 
   nodes = {
     machine =
-      { lib, pkgs, ... }:
+      { config, lib, pkgs, ... }:
       let
         completeSetupWizard = pkgs.writers.writePython3Bin "complete-unifi-setup-wizard" {
           flakeIgnore = [
@@ -250,11 +250,13 @@ pkgs.testers.runNixOSTest {
         };
 
         systemd.services.podman-unifi-os-server.preStart = lib.mkBefore ''
-          system_properties="/var/lib/unifi-os-server/unifi/system.properties"
+          network_dir=${lib.escapeShellArg "${config.services.unifi-os-server.stateDir}/data/unifi/data"}
+          system_properties="$network_dir/system.properties"
           if [ ! -e "$system_properties" ]; then
+            mkdir -p -- "$network_dir"
             printf '%s\n' \
               'unifi.https.hsts=true' \
-              '# system_ip=a.b.c.d' \
+              'system_ip=192.0.2.11' \
               > "$system_properties"
           fi
         '';
@@ -265,7 +267,9 @@ pkgs.testers.runNixOSTest {
     start_all()
 
     machine.wait_for_unit("podman-unifi-os-server.service")
-    machine.succeed("grep -Fx 'system_ip=192.0.2.10' /var/lib/unifi-os-server/unifi/system.properties")
+    properties = "/var/lib/unifi-os-server/data/unifi/data/system.properties"
+    machine.succeed(f"grep -Fx 'unifi.https.hsts=true' {properties}")
+    machine.succeed(f"test \"$(grep '^system_ip=' {properties})\" = 'system_ip=192.0.2.10'")
     machine.wait_until_succeeds(
         "body=$(curl -ksf https://localhost:11443) && printf '%s' \"$body\" | grep -F 'window.UNIFI_OS_MANIFEST' >/dev/null && printf '%s' \"$body\" | grep -F 'UniFi OS Server' >/dev/null",
         timeout=120,

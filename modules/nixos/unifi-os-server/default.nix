@@ -77,6 +77,13 @@ let
     ExecStartPre=+/bin/bash -c "mkdir -p /var/log/mongodb && chown mongodb:mongodb /var/log/mongodb /var/lib/mongodb"
   '';
 
+  checkLegacyNetworkDatabase = pkgs.writeShellScript "check-legacy-network-database" ''
+    if [ -e ${lib.escapeShellArg "${cfg.stateDir}/unifi/db/WiredTiger.wt"} ]; then
+      printf '%s\n' 'UniFi OS Server 6.x cannot automatically migrate this 5.x Network database. Back up the 5.x instance and restore into a fresh stateDir.' >&2
+      exit 1
+    fi
+  '';
+
   requiredVolumeMounts = [
     "${cfg.stateDir}/persistent:/persistent"
     "${cfg.stateDir}/log:/var/log"
@@ -276,6 +283,10 @@ in
   config = mkIf cfg.enable {
     assertions = [
       {
+        assertion = lib.versionAtLeast cfg.package.version "6.0";
+        message = "services.unifi-os-server requires UniFi OS Server 6.0 or newer.";
+      }
+      {
         assertion = config.virtualisation.podman.enable;
         message = "services.unifi-os-server requires virtualisation.podman.enable = true.";
       }
@@ -300,13 +311,17 @@ in
     systemd.services.podman-unifi-os-server = {
       restartTriggers = [ cfg.package ];
 
+      serviceConfig.ExecStartPre = lib.mkBefore [ "${checkLegacyNetworkDatabase}" ];
+
       preStart = lib.mkAfter ''
         uuid_file="${cfg.stateDir}/data/uos_uuid"
         if ! grep -qP '^[0-9a-f]{8}-[0-9a-f]{4}-5' "$uuid_file" 2>/dev/null; then
           ${pkgs.util-linux}/bin/uuidgen -s -n @dns -N "$(cat /etc/machine-id)" > "$uuid_file"
         fi
 
-        system_properties="${cfg.stateDir}/unifi/system.properties"
+        network_dir=${lib.escapeShellArg "${cfg.stateDir}/data/unifi/data"}
+        mkdir -p -- "$network_dir"
+        system_properties="$network_dir/system.properties"
         system_ip=${lib.escapeShellArg cfg.uosSystemIP}
         if [ -s "$system_properties" ]; then
           if ${pkgs.gnugrep}/bin/grep -q '^system_ip=' "$system_properties"; then
