@@ -1,6 +1,6 @@
 {
-  imageVersion = "afd1c817e292";
-  installerVersion = "6.0.24";
-  url = "https://fw-download.ubnt.com/data/unifi-os-server/e092-linux-x64-6.0.24-505c8a4f-4ea0-58f5-8d6b-51c934151388.24-x64";
-  sha256 = "sha256-UhtbpMYnrYpn6EenvJNZJ9uYiSwvkxiKj4j4A98cvNQ=";
+  imageVersion = "9aafbc2b0962";
+  installerVersion = "6.0.27";
+  url = "https://fw-download.ubnt.com/data/unifi-os-server/dfa9-linux-x64-6.0.27-e48ba1cc-6d25-52a0-a95b-bc97d6e517cf.27-x64";
+  sha256 = "sha256-iYOPyMhERp1TZBLnqFf+srPnMFe8UCgBEzHxYTWrzho=";
 }
