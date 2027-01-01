@@ -77,6 +77,11 @@ let
     ExecStartPre=+/bin/bash -c "mkdir -p /var/log/mongodb && chown mongodb:mongodb /var/log/mongodb /var/lib/mongodb"
   '';
 
+  rabbitmqPreStartFix = pkgs.writeText "rabbitmq-prestart-fix.conf" ''
+    [Service]
+    ExecStartPre=+/bin/bash -c "mkdir -p /var/log/rabbitmq && chown rabbitmq:rabbitmq /var/log/rabbitmq"
+  '';
+
   checkLegacyNetworkDatabase = pkgs.writeShellScript "check-legacy-network-database" ''
     if [ -e ${lib.escapeShellArg "${cfg.stateDir}/unifi/db/WiredTiger.wt"} ]; then
       printf '%s\n' 'UniFi OS Server 6.x cannot automatically migrate this 5.x Network database. Back up the 5.x instance and restore into a fresh stateDir.' >&2
@@ -97,6 +102,7 @@ let
     "${ucorePreStartFix}:/etc/systemd/system/unifi-core.service.d/prestart-fix.conf:ro"
     "${nginxPreStartFix}:/etc/systemd/system/nginx.service.d/prestart-fix.conf:ro"
     "${mongoPreStartFix}:/etc/systemd/system/mongodb.service.d/prestart-fix.conf:ro"
+    "${rabbitmqPreStartFix}:/etc/systemd/system/rabbitmq-server.service.d/prestart-fix.conf:ro"
   ]
   ++ optional cfg.debugLogging "${ucoreDebug}:/etc/systemd/system/unifi-core.service.d/debug.conf:ro";
 

@@ -275,5 +275,9 @@ pkgs.testers.runNixOSTest {
         timeout=120,
     )
     machine.succeed("complete-unifi-setup-wizard")
+    machine.wait_until_succeeds(
+        "podman exec unifi-os-server systemctl is-active rabbitmq-server",
+        timeout=120,
+    )
   '';
 }
